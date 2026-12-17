@@ -34,6 +34,7 @@ jobs:
           TERMUX_PACKAGE_VARIANT: apt-android-7
           TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: "1"
         run: |
+          ./gradlew downloadBootstraps
           ./gradlew assembleRelease
           ls -lh app/build/outputs/apk/release/
 

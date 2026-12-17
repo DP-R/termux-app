@@ -1,0 +1,46 @@
+name: Custom Signed Build
+
+on:
+  push:
+    branches:
+      - custom-signed
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Decode keystore
+        env:
+          TERMUX_KEYSTORE_B64: ${{ secrets.TERMUX_KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$TERMUX_KEYSTORE_B64" | base64 -d > /tmp/termux-release.jks
+
+      - name: Build signed release APK
+        env:
+          TERMUX_KEYSTORE_PATH: /tmp/termux-release.jks
+          TERMUX_KEY_ALIAS: ${{ secrets.TERMUX_KEY_ALIAS }}
+          TERMUX_KEYSTORE_PASS: ${{ secrets.TERMUX_KEYSTORE_PASS }}
+          TERMUX_KEY_PASS: ${{ secrets.TERMUX_KEY_PASS }}
+          TERMUX_PACKAGE_VARIANT: apt-android-7
+          TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: "1"
+        run: |
+          ./gradlew assembleRelease
+          ls -lh app/build/outputs/apk/release/
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: termux-app-custom-release
+          path: |
+            app/build/outputs/apk/release/*arm64-v8a.apk
+            app/build/outputs/apk/release/*universal.apk
